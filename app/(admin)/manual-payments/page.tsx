@@ -14,6 +14,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { listManualPayments, retryManualSettlement, type ManualPaymentQueueRow } from '@/lib/api/manual-payments';
 import { useMe } from '@/hooks/use-me';
 import { ManualPaymentSettingsCard } from '@/components/features/orders/manual-payment-settings-card';
+import { canVerifyManualPayment } from '@/lib/manual-payment-verify';
 
 const PAGE_SIZE = 20;
 
@@ -39,15 +40,11 @@ export default function ManualPaymentsPage() {
   </div>;
 }
 
-const TERMINAL_ATTEMPT_STATUSES = new Set(['CONFIRMED', 'REJECTED', 'EXPIRED']);
-
 function ManualPaymentCard({ order, canManage, onConfirmed }: Readonly<{ order: ManualPaymentQueueRow; canManage: boolean; onConfirmed: () => void }>) {
   const expired = order.expiresAt ? new Date(order.expiresAt) <= new Date() : false;
-  // A CONFIRMED/REJECTED/EXPIRED attempt has nothing left to verify — the
-  // button used to stay regardless of status (only `expired`, the order's
-  // own expiry timestamp, gated it), so an already-settled row still showed
-  // "Verify / record credit".
-  const canVerify = canManage && !expired && !TERMINAL_ATTEMPT_STATUSES.has(order.attemptStatus);
+  // A finished attempt has nothing left to verify; a held claim (the customer
+  // reported paying) stays verifiable after the window (PAY-028).
+  const canVerify = canVerifyManualPayment({ canManage, expiresAt: order.expiresAt, attemptStatus: order.attemptStatus });
   const retry = useMutation({ mutationFn: () => retryManualSettlement(order.orderRef), onSuccess: onConfirmed });
   return <Card>
     <CardHeader className="flex flex-row items-start justify-between gap-4">
