@@ -86,3 +86,21 @@ export function chatEndedLabel(request: {
   if (request.resolvedBy === 'customer') return 'Customer ended the chat';
   return 'An admin ended the chat';
 }
+
+/**
+ * SUPPORT-007: the customer is told only that a human admin joined, so the
+ * admin introduces themselves. Their first reply starts with this, editable.
+ */
+export function introDraft(
+  adminDisplayName: string | null | undefined,
+  messages: ChatMessage[],
+  acceptedAt?: string | null,
+): string {
+  const since = acceptedAt ? new Date(acceptedAt).getTime() : -Infinity;
+  const replied = messages.some(
+    (m) => messageSide(m) === 'agent' && new Date(m.createdAt).getTime() >= since,
+  );
+  if (replied) return '';
+  const first = adminDisplayName?.trim().split(/\s+/)[0];
+  return first ? `Hi, I'm ${first} from PandaPay support. ` : 'Hi, this is PandaPay support. ';
+}

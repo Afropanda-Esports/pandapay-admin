@@ -5,6 +5,7 @@ import {
   SUPPORT_REPLY_MAX_LENGTH,
   chatEndedLabel,
   composerState,
+  introDraft,
   latestMessageAt,
   mergeThread,
   messageSide,
@@ -87,5 +88,30 @@ describe('chatEndedLabel', () => {
     assert.equal(chatEndedLabel({ status: 'RESOLVED', resolvedBy: 'admin-1', handoffEndedAt: 'x' }), 'An admin ended the chat');
     assert.equal(chatEndedLabel({ status: 'IN_PROGRESS', resolvedBy: null, handoffEndedAt: null }), null);
     assert.equal(chatEndedLabel({ status: 'RESOLVED', resolvedBy: 'admin-1', handoffEndedAt: null }), null);
+  });
+});
+
+describe('introDraft (SUPPORT-007)', () => {
+  const agent = { id: 'a', direction: 'outbound' as const, body: 'Hi', reason: null, sentByAdmin: 'Ada', createdAt: '2026-11-29T15:00:00Z' };
+  const customer = { id: 'c', direction: 'inbound' as const, body: 'Help', reason: null, sentByAdmin: null, createdAt: '2026-11-29T14:59:00Z' };
+
+  it('suggests an introduction with the admin\'s first name before their first reply', () => {
+    assert.equal(introDraft('Ada Obi', [customer]), "Hi, I'm Ada from PandaPay support. ");
+  });
+
+  it('suggests nothing once an admin has replied in this chat', () => {
+    assert.equal(introDraft('Ada Obi', [customer, agent]), '');
+  });
+
+  it('ignores replies from an earlier chat shown for context', () => {
+    assert.equal(
+      introDraft('Ada Obi', [agent, customer], '2026-11-29T15:30:00Z'),
+      "Hi, I'm Ada from PandaPay support. ",
+    );
+  });
+
+  it('works without a name', () => {
+    assert.equal(introDraft(null, []), 'Hi, this is PandaPay support. ');
+    assert.equal(introDraft('   ', []), 'Hi, this is PandaPay support. ');
   });
 });

@@ -16,11 +16,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useSupportRealtime } from '@/hooks/use-support-realtime';
 import { ApiError } from '@/lib/api/client';
 import {
   acceptSupportRequest,
   listSupportRequests,
 } from '@/lib/api/support-requests';
+import { pollIntervalMs } from '@/lib/realtime';
 import type { SupportRequest, SupportRequestStatus } from '@/lib/types';
 
 const PAGE_SIZE = 20;
@@ -41,11 +43,16 @@ export default function SupportRequestsPage() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<SupportRequestStatus>('OPEN');
 
+  // SUPPORT-007: any support nudge refreshes the list (new requests, new messages, status changes).
+  const realtime = useSupportRealtime(() => {
+    void queryClient.invalidateQueries({ queryKey: ['support-requests'] });
+  });
+
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['support-requests', page, statusFilter],
     queryFn: () => listSupportRequests(page, PAGE_SIZE, statusFilter),
-    // SUPPORT-005: new requests and unread chat messages show up without a refresh.
-    refetchInterval: 15_000,
+    // Safety net behind the realtime nudges; faster when the socket is down.
+    refetchInterval: pollIntervalMs('list', realtime.connected),
   });
 
   const rows = data?.data ?? [];
