@@ -82,6 +82,11 @@ export default function SupportChatPage() {
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Badge variant="outline">{STATUS_LABEL[request.status]}</Badge>
         {request.assignedAdminName ? <span>With {request.assignedAdminName}</span> : null}
+        {request.orderId ? (
+          <Button variant="link" size="sm" className="h-auto px-0" render={<Link href={`/orders/${request.orderId}`} />}>
+            View the order this is about
+          </Button>
+        ) : null}
         {expiresAt && (request.status === 'OPEN' || request.status === 'IN_PROGRESS') ? (
           <span>
             {request.status === 'OPEN' ? 'Expires' : 'Chat expires'} {format(parseISO(expiresAt), 'PPp')}
