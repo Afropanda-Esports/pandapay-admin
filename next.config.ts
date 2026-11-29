@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 import { assertAdminEnv } from './lib/env';
+import { realtimeConnectSrc } from './lib/realtime';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,7 +33,8 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",
-      `connect-src 'self'${isDev ? ' ws: wss:' : ''}`,
+      // SUPPORT-007: the realtime support socket on the API origin.
+      `connect-src 'self'${isDev ? ' ws: wss:' : ''}${realtimeConnectSrc(process.env.NEXT_PUBLIC_REALTIME_URL)}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

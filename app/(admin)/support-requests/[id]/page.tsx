@@ -15,7 +15,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { useMe } from '@/hooks/use-me';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useSupportRealtime } from '@/hooks/use-support-realtime';
 import { ApiError } from '@/lib/api/client';
 import {
   acceptSupportRequest,
@@ -26,14 +28,14 @@ import {
   SUPPORT_REPLY_MAX_LENGTH,
   chatEndedLabel,
   composerState,
+  introDraft,
   latestMessageAt,
   mergeThread,
   messageSide,
   validateReply,
 } from '@/lib/support-chat';
+import { isNudgeFor, pollIntervalMs } from '@/lib/realtime';
 import type { SupportRequest, SupportThreadMessage } from '@/lib/types';
-
-const POLL_MS = 5_000;
 
 const STATUS_LABEL: Record<SupportRequest['status'], string> = {
   OPEN: 'Open',
@@ -46,7 +48,8 @@ const STATUS_LABEL: Record<SupportRequest['status'], string> = {
 export default function SupportChatPage() {
   const { id } = useParams<{ id: string }>();
   const canManage = usePermissions().can('orders:manage');
-  const { request, messages, expiresAt, loadError, refresh } = useSupportThread(id);
+  const { request, messages, expiresAt, loadError, refresh, realtime } = useSupportThread(id);
+  const me = useMe().data;
 
   if (loadError && !request) {
     return <p className="text-sm text-destructive">Could not load this support request.</p>;
@@ -82,6 +85,11 @@ export default function SupportChatPage() {
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Badge variant="outline">{STATUS_LABEL[request.status]}</Badge>
         {request.assignedAdminName ? <span>With {request.assignedAdminName}</span> : null}
+        {realtime.enabled ? (
+          <span className={realtime.connected ? 'text-emerald-600' : 'text-amber-600'}>
+            {realtime.connected ? '● Live' : '● Reconnecting…'}
+          </span>
+        ) : null}
         {request.orderId ? (
           <Button variant="link" size="sm" className="h-auto px-0" render={<Link href={`/orders/${request.orderId}`} />}>
             View the order this is about
@@ -105,13 +113,22 @@ export default function SupportChatPage() {
       <Thread messages={messages} endedLabel={ended} />
 
       {canManage ? (
-        <Composer requestId={request.id} status={request.status} onSent={refresh} />
+        <Composer
+          requestId={request.id}
+          status={request.status}
+          intro={introDraft(me?.displayName, messages, request.acceptedAt)}
+          onSent={refresh}
+        />
       ) : null}
     </div>
   );
 }
 
-/** Loads the thread, then polls for newer messages every 5 seconds. */
+/**
+ * Loads the thread, then refetches newer messages when a realtime nudge for
+ * this request arrives (SUPPORT-007). Polling stays as a safety net: every
+ * 30 seconds while the socket is connected, every 5 seconds without it.
+ */
 function useSupportThread(id: string) {
   const [request, setRequest] = useState<SupportRequest | null>(null);
   const [messages, setMessages] = useState<SupportThreadMessage[]>([]);
@@ -132,14 +149,23 @@ function useSupportThread(id: string) {
     }
   }, [id]);
 
+  const realtime = useSupportRealtime((_event, payload) => {
+    if (isNudgeFor(payload, id)) void load();
+  });
+
   useEffect(() => {
     messagesRef.current = [];
     void load();
-    const timer = setInterval(() => void load(), POLL_MS);
-    return () => clearInterval(timer);
   }, [load]);
 
-  return { request, messages, expiresAt, loadError, refresh: load };
+  useEffect(() => {
+    // Catch up on anything missed while the socket was down.
+    if (realtime.connected) void load();
+    const timer = setInterval(() => void load(), pollIntervalMs('thread', realtime.connected));
+    return () => clearInterval(timer);
+  }, [load, realtime.connected]);
+
+  return { request, messages, expiresAt, loadError, refresh: load, realtime };
 }
 
 function Thread({
@@ -203,9 +229,24 @@ function Bubble({ message }: Readonly<{ message: SupportThreadMessage }>) {
 function Composer({
   requestId,
   status,
+  intro,
   onSent,
-}: Readonly<{ requestId: string; status: SupportRequest['status']; onSent: () => void }>) {
+}: Readonly<{
+  requestId: string;
+  status: SupportRequest['status'];
+  /** SUPPORT-007: suggested opening line until this admin's first reply. */
+  intro: string;
+  onSent: () => void;
+}>) {
   const [draft, setDraft] = useState('');
+  const introOffered = useRef(false);
+
+  // Offer the introduction once per chat, only into an empty box; the admin edits it.
+  useEffect(() => {
+    if (introOffered.current || status !== 'IN_PROGRESS' || !intro) return;
+    introOffered.current = true;
+    setDraft((current) => (current.length === 0 ? intro : current));
+  }, [intro, status]);
   const [error, setError] = useState<string | null>(null);
   const state = composerState(status);
   const check = validateReply(draft);
