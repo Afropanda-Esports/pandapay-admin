@@ -1,8 +1,10 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
@@ -14,15 +16,23 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePermissions } from '@/hooks/use-permissions';
-import { listSupportRequests } from '@/lib/api/support-requests';
+import { ApiError } from '@/lib/api/client';
+import {
+  acceptSupportRequest,
+  listSupportRequests,
+} from '@/lib/api/support-requests';
 import type { SupportRequest, SupportRequestStatus } from '@/lib/types';
 
 const PAGE_SIZE = 20;
 
 const STATUS_LABEL: Record<SupportRequestStatus, string> = {
   OPEN: 'Open',
+  IN_PROGRESS: 'Live chat',
   RESOLVED: 'Resolved',
+  EXPIRED: 'Expired',
 };
+
+const FILTERS: SupportRequestStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'EXPIRED'];
 
 export default function SupportRequestsPage() {
   const queryClient = useQueryClient();
@@ -34,6 +44,8 @@ export default function SupportRequestsPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['support-requests', page, statusFilter],
     queryFn: () => listSupportRequests(page, PAGE_SIZE, statusFilter),
+    // SUPPORT-005: new requests and unread chat messages show up without a refresh.
+    refetchInterval: 15_000,
   });
 
   const rows = data?.data ?? [];
@@ -52,7 +64,7 @@ export default function SupportRequestsPage() {
       />
 
       <div className="flex flex-wrap gap-2">
-        {(['OPEN', 'RESOLVED'] as SupportRequestStatus[]).map((s) => (
+        {FILTERS.map((s) => (
           <Button
             key={s}
             size="sm"
@@ -116,12 +128,36 @@ function SupportRequestCard({
   canManage: boolean;
   onResolved: () => void;
 }>) {
+  const router = useRouter();
+  const chatHref = `/support-requests/${row.id}`;
+  const accept = useMutation({
+    mutationFn: () => acceptSupportRequest(row.id),
+    onSuccess: () => {
+      toast.success('You are now chatting with the customer');
+      router.push(chatHref);
+    },
+    onError: (err) => {
+      // 409 ALREADY_ACCEPTED says who took it.
+      toast.error(err instanceof ApiError ? err.message : 'Could not accept the request');
+      onResolved();
+    },
+  });
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
-          <CardTitle className="text-base font-mono">
-            {row.publicRef ?? row.whatsappNumber}
+          <CardTitle className="flex items-center gap-2 text-base font-mono">
+            <Link href={chatHref} className="hover:underline">
+              {row.publicRef ?? row.whatsappNumber}
+            </Link>
+            {row.awaitingAgent ? (
+              <span
+                className="inline-block size-2 rounded-full bg-primary"
+                title="The customer is waiting for a reply"
+                aria-label="Unread message from the customer"
+              />
+            ) : null}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             {row.publicRef ? (
@@ -167,6 +203,26 @@ function SupportRequestCard({
             ) : null}
           </p>
         ) : null}
+        {row.status === 'IN_PROGRESS' ? (
+          <p className="text-muted-foreground">
+            Live chat with {row.assignedAdminName ?? 'an admin'}
+            {row.lastCustomerMessageAt
+              ? ` · customer last wrote ${format(parseISO(row.lastCustomerMessageAt), 'PPp')}`
+              : ''}
+          </p>
+        ) : null}
+        {row.status === 'EXPIRED' ? (
+          <p className="text-muted-foreground">Expired: nobody replied in time.</p>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {row.status === 'OPEN' && canManage ? (
+            <Button size="sm" onClick={() => accept.mutate()} disabled={accept.isPending}>
+              {accept.isPending ? 'Accepting…' : 'Accept and chat'}
+            </Button>
+          ) : null}
+          <Button size="sm" variant="outline" render={<Link href={chatHref} />}>
+            {row.status === 'IN_PROGRESS' ? 'Open chat' : 'View conversation'}
+          </Button>
         {row.status === 'OPEN' && canManage ? (
           <ResolveSupportRequestDialog
             requestId={row.id}
@@ -178,6 +234,7 @@ function SupportRequestCard({
             }
           />
         ) : null}
+        </div>
       </CardContent>
     </Card>
   );
