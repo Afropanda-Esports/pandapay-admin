@@ -316,7 +316,7 @@ export interface PaymentException {
   updatedAt: string;
 }
 
-export type SupportRequestStatus = 'OPEN' | 'RESOLVED';
+export type SupportRequestStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'EXPIRED';
 
 export interface SupportRequest {
   id: string;
@@ -332,6 +332,33 @@ export interface SupportRequest {
   resolutionNote: string | null;
   createdAt: string;
   updatedAt: string;
+  /** SUPPORT-004/005: live chat fields. */
+  assignedAdminId?: string | null;
+  assignedAdminName?: string | null;
+  acceptedAt?: string | null;
+  handoffEndedAt?: string | null;
+  lastCustomerMessageAt?: string | null;
+  lastAgentMessageAt?: string | null;
+  /** The customer wrote after the last agent reply. */
+  awaitingAgent?: boolean;
+}
+
+export interface SupportThreadMessage {
+  id: string;
+  direction: 'inbound' | 'outbound';
+  body: string;
+  reason: string | null;
+  sentByAdmin: string | null;
+  createdAt: string;
+}
+
+export interface SupportThread {
+  request: SupportRequest;
+  messages: SupportThreadMessage[];
+  /** When WhatsApp stops allowing replies. */
+  windowClosesAt: string | null;
+  /** When the request or chat expires if nothing happens. */
+  expiresAt: string | null;
 }
 
 export type WhatsappMessageDirection = 'inbound' | 'outbound';
