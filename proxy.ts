@@ -18,12 +18,13 @@ const PROTECTED_PATHS = [
   '/whatsapp-messages',
   '/feature-flags',
   '/voucher-codes',
+  '/partners',
   '/change-password',
 ];
 
 // GBP-006: product creation is Super Admin only (the backend's SuperAdminGuard
 // is the authority; this keeps an Admin off the page entirely).
-const SUPER_ADMIN_ONLY_PATHS = ['/admins', '/products/new'];
+const SUPER_ADMIN_ONLY_PATHS = ['/admins', '/products/new', '/partners'];
 
 export function proxy(req: NextRequest) {
   const token = req.cookies.get(ADMIN_TOKEN_COOKIE)?.value;
@@ -69,6 +70,7 @@ export const config = {
     '/whatsapp-messages/:path*',
     '/feature-flags/:path*',
     '/voucher-codes/:path*',
+    '/partners/:path*',
     '/change-password',
     '/login',
   ],
