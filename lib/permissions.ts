@@ -20,7 +20,8 @@ export type AdminPermission =
   | 'feature-flags:view'
   | 'feature-flags:manage'
   | 'voucher-codes:view'
-  | 'voucher-codes:manage';
+  | 'voucher-codes:manage'
+  | 'partners:manage';
 
 const MANAGER_PERMISSIONS: AdminPermission[] = [
   'dashboard:view',
@@ -47,6 +48,8 @@ const SUPER_ADMIN_PERMISSIONS: AdminPermission[] = [
   'admins:manage',
   'feature-flags:manage',
   'voucher-codes:manage',
+  // pandapay-be SEC-004C: /admin/api-clients is SuperAdminGuard'ed.
+  'partners:manage',
 ];
 
 const ROLE_PERMISSIONS: Record<AdminRole, ReadonlySet<AdminPermission>> = {
