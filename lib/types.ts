@@ -781,3 +781,34 @@ export interface BulkDiscountSettings {
   updatedBy: string | null;
   updatedAt: string | null;
 }
+
+/** Partner (third-party API client), pandapay-be SEC-004C. */
+export type PartnerStatus = 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
+export type ApiKeyEnvironment = 'live' | 'test';
+
+export interface PartnerKey {
+  id: string;
+  prefix: string;
+  environment: ApiKeyEnvironment;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  active: boolean;
+}
+
+export interface Partner {
+  id: string;
+  name: string;
+  status: PartnerStatus;
+  scopes: string[];
+  rateLimitPerMin: number;
+  ipAllowlist: string[];
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+  revokedAt: string | null;
+  activeKeyCount: number;
+  lastUsedAt: string | null;
+  keys: PartnerKey[];
+}

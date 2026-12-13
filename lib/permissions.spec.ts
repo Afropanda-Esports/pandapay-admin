@@ -34,3 +34,9 @@ test('an Admin keeps stock, availability, archive and viewing rates', () => {
     assert.equal(hasPermission('ADMIN', permission), true);
   }
 });
+
+test('only a Super Admin may manage partners and their API keys', () => {
+  assert.equal(hasPermission('SUPER_ADMIN', 'partners:manage'), true);
+  assert.equal(hasPermission('ADMIN', 'partners:manage'), false);
+  assert.equal(hasPermission(null, 'partners:manage'), false);
+});
