@@ -18,6 +18,7 @@ import {
   LifeBuoy,
   MessageSquare,
   Link2,
+  Handshake,
   type LucideIcon,
 } from 'lucide-react';
 import type { AdminPermission } from '@/lib/permissions';
@@ -74,6 +75,12 @@ export const NAV_ITEMS: NavItem[] = [
     permission: 'voucher-codes:view',
   },
   { label: 'Audit Log', href: '/audit', icon: FileText, permission: 'audit:view' },
+  {
+    label: 'Partners',
+    href: '/partners',
+    icon: Handshake,
+    permission: 'partners:manage',
+  },
   {
     label: 'Team',
     href: '/admins',
