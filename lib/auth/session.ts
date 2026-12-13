@@ -4,8 +4,8 @@ export const ADMIN_TOKEN_COOKIE = 'admin_token';
 /** HttpOnly hint for edge routing (API still enforces JWT role). */
 export const ADMIN_ROLE_COOKIE = 'admin_role';
 
-/** Align with pandapay-be `JWT_EXPIRES_IN` default (24h). */
-export const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
+/** Align with pandapay-be `JWT_EXPIRES_IN` default (8h since SEC-004B). */
+export const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 
 export function getApiBaseUrl(): string {
   const url =
