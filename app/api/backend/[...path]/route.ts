@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { extractRotatedSession } from '@/lib/auth/rotated-session';
 import {
   ADMIN_ROLE_COOKIE,
   ADMIN_TOKEN_COOKIE,
   getApiBaseUrl,
+  sessionCookieOptions,
 } from '@/lib/auth/session';
 
 async function proxy(
@@ -63,6 +65,28 @@ async function proxy(
   }
 
   const text = await upstream.text();
+
+  // pandapay-be SEC-004B: a password change revokes the token this request
+  // used and returns a new one. Store it in the cookie (it never reaches the
+  // browser's JavaScript), or the next request would sign the admin out.
+  const rotated = extractRotatedSession(
+    req.method,
+    path.join('/'),
+    upstream.status,
+    text,
+  );
+  if (rotated) {
+    const res = new NextResponse(rotated.body, {
+      status: upstream.status,
+      headers: responseHeaders,
+    });
+    res.cookies.set(ADMIN_TOKEN_COOKIE, rotated.token, sessionCookieOptions());
+    if (rotated.role) {
+      res.cookies.set(ADMIN_ROLE_COOKIE, rotated.role, sessionCookieOptions());
+    }
+    return res;
+  }
+
   return new NextResponse(text, {
     status: upstream.status,
     headers: responseHeaders,
