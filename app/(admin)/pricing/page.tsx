@@ -366,7 +366,6 @@ export default function PricingPage() {
               <CurrencyRateCard
                 key={entry.currency}
                 entry={entry}
-                canManagePricing={canManagePricing}
                 affectedProducts={affectedProductCount(products ?? [], entry.currency)}
                 actorName={(id) => actorName(id, lookup)}
                 now={now}
