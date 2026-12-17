@@ -1,6 +1,6 @@
 /**
  * Partner (third-party API client) helpers for the admin panel. The backend
- * (pandapay-be SEC-004C) validates everything again; these give early,
+ * (pandapay-be SEC-004C, PARTNER-001) validates everything again; these give early,
  * readable feedback in forms.
  */
 
@@ -20,9 +20,21 @@ export const PARTNER_SCOPES = [
     label: 'Read own orders',
     description: 'See the status of orders this partner created.',
   },
+  {
+    value: 'accounts:link',
+    label: 'Link player accounts',
+    description:
+      'Link their players to PandaPay accounts, verified on WhatsApp (e.g. Hero Dash bundles).',
+  },
 ] as const;
 
 export type PartnerScope = (typeof PARTNER_SCOPES)[number]['value'];
+
+/** Scope values as a non-empty tuple, for form validation. */
+export const PARTNER_SCOPE_VALUES = PARTNER_SCOPES.map((s) => s.value) as [
+  PartnerScope,
+  ...PartnerScope[],
+];
 
 export const DEFAULT_RATE_LIMIT_PER_MIN = 60;
 export const MAX_RATE_LIMIT_PER_MIN = 6000;
