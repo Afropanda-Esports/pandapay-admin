@@ -4,6 +4,7 @@ import {
   DEFAULT_RATE_LIMIT_PER_MIN,
   MAX_IP_RULES,
   MAX_RATE_LIMIT_PER_MIN,
+  PARTNER_SCOPE_VALUES,
   parseIpAllowlist,
 } from '@/lib/partners';
 import type { PartnerSettings } from '@/lib/api/partners';
@@ -11,7 +12,7 @@ import type { Partner } from '@/lib/types';
 
 export const partnerSchema = z.object({
   name: z.string().trim().min(2, 'Min 2 characters').max(120, 'Max 120 characters'),
-  scopes: z.array(z.enum(['catalog:read', 'orders:write', 'orders:read'])),
+  scopes: z.array(z.enum(PARTNER_SCOPE_VALUES)),
   rateLimitPerMin: z.coerce
     .number({ error: 'Enter a number' })
     .int('Whole numbers only')
