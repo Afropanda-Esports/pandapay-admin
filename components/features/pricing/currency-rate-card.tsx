@@ -3,7 +3,6 @@
 import { format, parseISO } from 'date-fns';
 import { AlertTriangle, Coins } from 'lucide-react';
 
-import { SetCurrencyRateDialog } from '@/components/features/pricing/set-currency-rate-dialog';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -13,7 +12,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
-  canSetRate,
   managementLabel,
   rateAgeLabel,
   staleRateWarning,
@@ -27,19 +25,17 @@ type RateEntry = CurrencyRatesOverview['rates'][number];
  * One converted currency's rate — GBP-005.
  *
  *   USD  automatic (oracle). Read-only.
- *   GBP  automatic (oracle, fx_rates). Read-only. Set-rate is only for a
- *        remaining MANUAL management value if one ever exists.
+ *   GBP  automatic (oracle, fx_rates). Read-only.
+ *   No rate is set by hand (TEST-001 removed the manual route).
  */
 export function CurrencyRateCard({
   entry,
-  canManagePricing,
   affectedProducts,
   actorName,
   now,
   footnote,
 }: Readonly<{
   entry: RateEntry;
-  canManagePricing: boolean;
   affectedProducts: number;
   actorName: (id: string | null) => string;
   now: Date;
@@ -50,7 +46,6 @@ export function CurrencyRateCard({
     management === 'MANUAL'
       ? staleRateWarning(currency, current?.effectiveFrom ?? null, now)
       : null;
-  const settable = canSetRate(management, canManagePricing);
 
   return (
     <Card>
@@ -106,7 +101,7 @@ export function CurrencyRateCard({
           <p className="text-sm text-muted-foreground">
             No {currency}/NGN rate is set.{' '}
             {management === 'MANUAL'
-              ? `${currency} products cannot be created or priced until a Super Admin sets one.`
+              ? `${currency} products cannot be created or priced until a rate exists.`
               : 'Products in this currency cannot be priced until the oracle reports one.'}
           </p>
         )}
@@ -120,21 +115,6 @@ export function CurrencyRateCard({
 
         {footnote}
 
-        {management === 'MANUAL' ? (
-          settable ? (
-            <div className="flex justify-end">
-              <SetCurrencyRateDialog
-                currency={currency}
-                currentNgnPerUnit={current?.ngnPerUnit ?? null}
-                affectedProducts={affectedProducts}
-              />
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Only a Super Admin can set the {currency}/NGN rate.
-            </p>
-          )
-        ) : null}
       </CardContent>
     </Card>
   );
