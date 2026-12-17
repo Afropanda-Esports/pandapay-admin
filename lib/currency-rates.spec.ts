@@ -4,36 +4,24 @@ import { describe, test } from 'node:test';
 import {
   RATE_STALE_AFTER_DAYS,
   affectedProductCount,
-  canSetRate,
-  describeLargeRateChange,
-  formatChangePercent,
-  largeRateChangeFrom,
   managementLabel,
   rateAgeLabel,
-  rateInputIssue,
   staleRateWarning,
 } from './currency-rates.ts';
 
 /**
- * GBP-005 — the Currency rates page. USD is the oracle's (read-only); GBP is a
- * manually managed business rate a Super Admin sets (DECISIONS C, Q, R, S).
+ * GBP-005/010 — the Currency rates page. USD and GBP both come from the
+ * oracle (read-only); nothing on it sets a rate by hand (TEST-001).
  */
 
 const NOW = new Date('2026-10-05T12:00:00.000Z');
 const daysAgo = (d: number, extraMs = 0) =>
   new Date(NOW.getTime() - d * 86_400_000 - extraMs).toISOString();
 
-describe('managementLabel / canSetRate', () => {
-  test('an oracle-managed rate can never be set here, including GBP', () => {
+describe('managementLabel', () => {
+  test('names who keeps the rate; no rate is set by hand here (TEST-001)', () => {
     assert.equal(managementLabel('ORACLE'), 'Automatic · oracle');
-    assert.equal(canSetRate('ORACLE', true), false);
-    assert.equal(canSetRate('ORACLE', false), false);
-  });
-
-  test('GBP is manual; only a Super Admin (pricing:manage) can set it', () => {
     assert.equal(managementLabel('MANUAL'), 'Manual');
-    assert.equal(canSetRate('MANUAL', true), true);
-    assert.equal(canSetRate('MANUAL', false), false);
   });
 });
 
@@ -66,76 +54,6 @@ describe('staleRateWarning — DECISION Q: warn after 3 days, never block', () =
 
   test('no rate at all is not a staleness warning (the card says "not set")', () => {
     assert.equal(staleRateWarning('GBP', null, NOW), null);
-  });
-});
-
-describe('rateInputIssue — mirrors the backend: > 0, ≤ 4 dp, ≤ 8 integer digits', () => {
-  test('accepts', () => {
-    for (const ok of ['2100', '2100.5', '2105.3750', '0.0001', '99999999.9999']) {
-      assert.equal(rateInputIssue(ok), null, ok);
-    }
-  });
-
-  test('refuses', () => {
-    for (const bad of ['', '0', '0.0000', '-1', '1.00001', 'abc', '1e3', '123456789']) {
-      assert.notEqual(rateInputIssue(bad), null, bad);
-    }
-  });
-});
-
-describe('largeRateChangeFrom — the backend 409, recognised', () => {
-  const details = {
-    currency: 'GBP',
-    previousNgnPerUnit: '2000.0000',
-    proposedNgnPerUnit: '2300.0000',
-    changePercent: '15.0000',
-    direction: 'INCREASE',
-    thresholdPercent: '10',
-    previousEffectiveFrom: '2026-10-01T00:00:00.000Z',
-    requiresConfirmation: true,
-  };
-
-  test('a 409 LARGE_RATE_CHANGE yields its details', () => {
-    assert.deepEqual(
-      largeRateChangeFrom({ status: 409, code: 'LARGE_RATE_CHANGE', details }),
-      details,
-    );
-  });
-
-  test('any other error is not a confirmation prompt', () => {
-    assert.equal(largeRateChangeFrom({ status: 409, code: 'OTHER', details }), null);
-    assert.equal(largeRateChangeFrom({ status: 400, code: 'INVALID_RATE' }), null);
-    assert.equal(largeRateChangeFrom(new Error('x')), null);
-  });
-
-  test('describes current, new and the signed change — from the backend figures', () => {
-    assert.deepEqual(describeLargeRateChange(details), {
-      current: '₦2,000.00 / £1',
-      proposed: '₦2,300.00 / £1',
-      change: '+15%',
-      threshold: '10%',
-    });
-  });
-
-  test('a decrease is negative', () => {
-    assert.equal(
-      describeLargeRateChange({
-        ...details,
-        proposedNgnPerUnit: '1750.0000',
-        changePercent: '-12.5000',
-        direction: 'DECREASE',
-      }).change,
-      '−12.5%',
-    );
-  });
-});
-
-describe('formatChangePercent', () => {
-  test('trims zeros and signs the value, without floats', () => {
-    assert.equal(formatChangePercent('15.0000'), '+15%');
-    assert.equal(formatChangePercent('-12.5000'), '−12.5%');
-    assert.equal(formatChangePercent('0.0000'), '0%');
-    assert.equal(formatChangePercent('3.3333'), '+3.3333%');
   });
 });
 

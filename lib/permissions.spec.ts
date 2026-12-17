@@ -9,7 +9,7 @@ import { hasPermission } from './permissions.ts';
  *
  *   create product        Super Admin   (POST /admin/products → SuperAdminGuard)
  *   pricing edit          Super Admin   (PATCH /admin/products/:id/pricing)
- *   set the GBP rate      Super Admin   (POST /admin/pricing/rates/:currency)
+ *   general markup        Super Admin   (POST /admin/pricing/rate)
  *   upload stock          Admin
  *   toggle availability   Admin
  *   archive               Admin

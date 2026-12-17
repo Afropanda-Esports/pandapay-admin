@@ -547,34 +547,6 @@ export interface CurrencyRatesOverview {
   }>;
 }
 
-export interface SetCurrencyRateInput {
-  /** NGN per one unit, decimal string, ≤ 4 dp. */
-  ngnPerUnit: string;
-  note?: string;
-  /** Required by the backend for a change of more than 10 % (DECISION R). */
-  confirmLargeChange?: boolean;
-}
-
-export interface SetCurrencyRateResult {
-  rate: CurrencyRateView;
-  previousNgnPerUnit: string | null;
-  changePercent: string | null;
-  affected: number;
-}
-
-/** `details` of a `409 LARGE_RATE_CHANGE`. */
-export interface LargeRateChangeDetails {
-  currency: string;
-  previousNgnPerUnit: string;
-  proposedNgnPerUnit: string;
-  /** Signed percent, 4 dp. */
-  changePercent: string;
-  direction: 'INCREASE' | 'DECREASE';
-  thresholdPercent: string;
-  previousEffectiveFrom: string;
-  requiresConfirmation: boolean;
-}
-
 /** `POST /admin/pricing/preview` — the authoritative naira price. */
 export interface PricePreviewRequest {
   regionId?: string;
