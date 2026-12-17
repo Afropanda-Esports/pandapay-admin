@@ -8,8 +8,6 @@ import type {
   ExchangeRateHistoryItem,
   PricePreview,
   PricePreviewRequest,
-  SetCurrencyRateInput,
-  SetCurrencyRateResult,
 } from '@/lib/types';
 
 export const getCurrentRate = () =>
@@ -49,17 +47,6 @@ export const getCurrencyRates = () =>
 export const getCurrencyRateHistory = (currency: string, limit = 50) =>
   apiFetch<CurrencyRateView[]>(
     `/admin/pricing/rates/${encodeURIComponent(currency)}/history?limit=${limit}`,
-  );
-
-/**
- * Set a manually managed rate (GBP) — Super Admin. A change of more than 10 %
- * is refused with `409 LARGE_RATE_CHANGE` (its `details` carry the figures)
- * until resent with `confirmLargeChange: true`. USD is refused: the oracle's.
- */
-export const setCurrencyRate = (currency: string, body: SetCurrencyRateInput) =>
-  apiFetch<SetCurrencyRateResult>(
-    `/admin/pricing/rates/${encodeURIComponent(currency)}`,
-    { method: 'POST', body: JSON.stringify(body) },
   );
 
 /**
