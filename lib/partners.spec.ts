@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  PARTNER_SCOPES,
+  PARTNER_SCOPE_VALUES,
   isValidIpRule,
   keyState,
   maskedKey,
@@ -48,4 +50,13 @@ test('labels scopes and masks keys', () => {
   assert.equal(scopeLabel('orders:read'), 'Read own orders');
   assert.equal(scopeLabel('something:else'), 'something:else');
   assert.equal(maskedKey('live', 'AbCdEf12'), 'ppk_live_AbCdEf12_…');
+});
+
+test('offers the account-linking scope (pandapay-be PARTNER-001)', () => {
+  assert.ok(PARTNER_SCOPES.some((s) => s.value === 'accounts:link'));
+  assert.equal(scopeLabel('accounts:link'), 'Link player accounts');
+  assert.deepEqual(
+    PARTNER_SCOPE_VALUES,
+    PARTNER_SCOPES.map((s) => s.value),
+  );
 });
