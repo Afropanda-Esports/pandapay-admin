@@ -8,7 +8,7 @@ export class ApiError extends Error {
     public readonly code?: string,
     /**
      * The backend's structured `details` on a 4xx — e.g. the figures behind a
-     * `409 LARGE_RATE_CHANGE`, which the confirmation dialog shows (GBP-005).
+     * `409 PRICE_CHANGED`.
      */
     public readonly details?: Record<string, unknown>,
   ) {
